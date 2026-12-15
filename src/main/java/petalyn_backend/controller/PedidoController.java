@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import petalyn_backend.dto.CriarPedidoRequestDTO;
 import petalyn_backend.dto.PedidoResponseDTO;
@@ -18,6 +19,7 @@ import petalyn_backend.service.PedidoService;
 
 @RestController
 @RequestMapping("/api/pedidos")
+@CrossOrigin(origins = { "http://127.0.0.1:5500", "http://localhost:5500" })
 public class PedidoController {
 
     private final PedidoService pedidoService;

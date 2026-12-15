@@ -5,5 +5,7 @@ public enum CategoriaLoja {
     ROMANTICOS,
     ANIVERSARIOS,
     PRESENTES,
-    PREMIUM
+    PREMIUM,
+    ESPECIAIS,
+    SIMPLES
 }

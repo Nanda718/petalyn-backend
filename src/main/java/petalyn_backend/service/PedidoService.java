@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import petalyn_backend.dto.CriarPedidoRequestDTO;
 import petalyn_backend.dto.ItemPedidoRequestDTO;
+import petalyn_backend.dto.ProdutoRequestDTO;
 import petalyn_backend.dto.PedidoResponseDTO;
 import petalyn_backend.exception.EstoqueInsuficienteException;
 import petalyn_backend.exception.RecursoNaoEncontradoException;
