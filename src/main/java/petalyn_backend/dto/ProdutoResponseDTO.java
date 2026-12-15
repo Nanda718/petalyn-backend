@@ -1,7 +1,6 @@
 package petalyn_backend.dto;
 
 import java.math.BigDecimal;
-import petalyn_backend.model.CategoriaLoja;
 import petalyn_backend.model.Produto;
 
 public record ProdutoResponseDTO(
@@ -18,7 +17,8 @@ public record ProdutoResponseDTO(
         Boolean emDestaque,
         Integer ordemExibicao,
         String urlImagem,
-        CategoriaLoja categoriaCodigo,
+        Long categoriaId,
+        String categoriaCodigo,
         String categoriaNome
 ) {
     public static ProdutoResponseDTO fromEntity(Produto produto) {
@@ -36,6 +36,7 @@ public record ProdutoResponseDTO(
                 produto.getEmDestaque(),
                 produto.getOrdemExibicao(),
                 produto.getUrlImagem(),
+                produto.getCategoria().getId(),
                 produto.getCategoria().getCodigo(),
                 produto.getCategoria().getNome()
         );
