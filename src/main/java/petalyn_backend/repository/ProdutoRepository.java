@@ -19,6 +19,8 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
 
     List<Produto> findByDisponivelTrueOrderByOrdemExibicaoAscIdAsc();
 
+    List<Produto> findByCategoria_CodigoIgnoreCaseOrderByOrdemExibicaoAscIdAsc(String codigo);
+
     List<Produto> findByCategoria_CodigoIgnoreCaseAndDisponivelTrueOrderByOrdemExibicaoAscIdAsc(String codigo);
 
     List<Produto> findByEmDestaqueTrueAndDisponivelTrueOrderByOrdemExibicaoAscIdAsc();

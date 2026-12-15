@@ -61,7 +61,7 @@ public class CatalogoController {
             @RequestParam(required = false, defaultValue = "false") boolean incluirIndisponiveis
     ) {
         if (categoria != null && !categoria.isBlank()) {
-            return ResponseEntity.ok(catalogoService.listarProdutosPorCategoria(categoria));
+            return ResponseEntity.ok(catalogoService.listarProdutosPorCategoria(categoria, incluirIndisponiveis));
         }
         if (destaque) {
             return ResponseEntity.ok(catalogoService.listarProdutosEmDestaque());

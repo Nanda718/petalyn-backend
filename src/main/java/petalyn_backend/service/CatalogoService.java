@@ -112,13 +112,19 @@ public class CatalogoService {
     }
 
     public List<ProdutoResponseDTO> listarProdutosPorCategoria(String codigo) {
+        return listarProdutosPorCategoria(codigo, false);
+    }
+
+    public List<ProdutoResponseDTO> listarProdutosPorCategoria(String codigo, boolean incluirIndisponiveis) {
         String codigoLimpo = normalizarCodigoCategoria(codigo);
         Categoria categoria = categoriaRepository.findByCodigoIgnoreCase(codigoLimpo)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada: " + codigo));
-        return produtoRepository.findByCategoria_CodigoIgnoreCaseAndDisponivelTrueOrderByOrdemExibicaoAscIdAsc(
+        List<Produto> produtos = incluirIndisponiveis
+                ? produtoRepository.findByCategoria_CodigoIgnoreCaseOrderByOrdemExibicaoAscIdAsc(categoria.getCodigo())
+                : produtoRepository.findByCategoria_CodigoIgnoreCaseAndDisponivelTrueOrderByOrdemExibicaoAscIdAsc(
                         categoria.getCodigo()
-                )
-                .stream()
+                );
+        return produtos.stream()
                 .map(ProdutoResponseDTO::fromEntity)
                 .toList();
     }
