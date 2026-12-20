@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import petalyn_backend.dto.CategoriaRequestDTO;
@@ -112,26 +113,42 @@ public class CatalogoService {
     }
 
     public List<ProdutoResponseDTO> listarProdutosPorCategoria(String codigo) {
-        return listarProdutosPorCategoria(codigo, false);
+        return listarProdutosPorCategoria(codigo, false, false);
     }
 
     public List<ProdutoResponseDTO> listarProdutosPorCategoria(String codigo, boolean incluirIndisponiveis) {
-        String codigoLimpo = normalizarCodigoCategoria(codigo);
-        Categoria categoria = categoriaRepository.findByCodigoIgnoreCase(codigoLimpo)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada: " + codigo));
+        return listarProdutosPorCategoria(codigo, incluirIndisponiveis, false);
+    }
+
+    public List<ProdutoResponseDTO> listarProdutosPorCategoria(
+            String codigoOuNome,
+            boolean incluirIndisponiveis,
+            boolean apenasDestaque
+    ) {
+        Categoria categoria = buscarCategoriaPorIdentificador(
+                codigoOuNome,
+                "Categoria não encontrada: " + codigoOuNome
+        );
         List<Produto> produtos = incluirIndisponiveis
                 ? produtoRepository.findByCategoria_CodigoIgnoreCaseOrderByOrdemExibicaoAscIdAsc(categoria.getCodigo())
                 : produtoRepository.findByCategoria_CodigoIgnoreCaseAndDisponivelTrueOrderByOrdemExibicaoAscIdAsc(
                         categoria.getCodigo()
                 );
         return produtos.stream()
+                .filter(p -> !apenasDestaque || Boolean.TRUE.equals(p.getEmDestaque()))
                 .map(ProdutoResponseDTO::fromEntity)
                 .toList();
     }
 
     public List<ProdutoResponseDTO> listarProdutosEmDestaque() {
-        return produtoRepository.findByEmDestaqueTrueAndDisponivelTrueOrderByOrdemExibicaoAscIdAsc()
-                .stream()
+        return listarProdutosEmDestaque(false);
+    }
+
+    public List<ProdutoResponseDTO> listarProdutosEmDestaque(boolean incluirIndisponiveis) {
+        List<Produto> produtos = incluirIndisponiveis
+                ? produtoRepository.findByEmDestaqueTrueOrderByOrdemExibicaoAscIdAsc()
+                : produtoRepository.findByEmDestaqueTrueAndDisponivelTrueOrderByOrdemExibicaoAscIdAsc();
+        return produtos.stream()
                 .map(ProdutoResponseDTO::fromEntity)
                 .toList();
     }
@@ -247,21 +264,26 @@ public class CatalogoService {
             throw new IllegalArgumentException("A categoria do produto é obrigatória.");
         }
 
-        if (valorBruto.matches("\\d+")) {
-            Long idNumerico = Long.parseLong(valorBruto);
+        return buscarCategoriaPorIdentificador(
+                valorBruto,
+                "Categoria não encontrada no banco: " + valorBruto
+        );
+    }
+
+    private Categoria buscarCategoriaPorIdentificador(String identificador, String mensagemNaoEncontrada) {
+        String textoLimpo = normalizarObrigatorio(identificador, "A categoria do produto é obrigatória.");
+        if (textoLimpo.matches("\\d+")) {
+            Long idNumerico = Long.parseLong(textoLimpo);
             return categoriaRepository.findById(idNumerico)
                     .orElseThrow(() -> new RecursoNaoEncontradoException(
                             "Categoria não encontrada com ID: " + idNumerico
                     ));
         }
 
-        String codigoNormalizado = normalizarCodigoCategoria(valorBruto);
-        String textoFinal = valorBruto;
+        String codigoNormalizado = normalizarCodigoCategoria(textoLimpo);
         return categoriaRepository.findByCodigoIgnoreCase(codigoNormalizado)
-                .or(() -> categoriaRepository.findByNomeIgnoreCase(textoFinal))
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Categoria não encontrada no banco: " + textoFinal
-                ));
+                .or(() -> categoriaRepository.findByNomeIgnoreCase(textoLimpo))
+                .orElseThrow(() -> new RecursoNaoEncontradoException(mensagemNaoEncontrada));
     }
 
     private String resolverSlugCriacao(String slugInformado, String nome) {
@@ -278,7 +300,10 @@ public class CatalogoService {
         String candidato = base;
         int sufixo = 2;
         while (produtoRepository.existsBySlug(candidato)) {
-            candidato = base + "-" + sufixo;
+            String sufixoTexto = "-" + sufixo;
+            int limiteBase = Math.max(1, 140 - sufixoTexto.length());
+            String baseTruncada = base.length() > limiteBase ? base.substring(0, limiteBase) : base;
+            candidato = baseTruncada + sufixoTexto;
             sufixo++;
         }
         return candidato;
@@ -328,11 +353,11 @@ public class CatalogoService {
                 .replaceAll("\\p{M}+", "");
     }
 
-    private java.util.Optional<Produto> tentarBuscarPorIdNumerico(String valor) {
+    private Optional<Produto> tentarBuscarPorIdNumerico(String valor) {
         if (valor != null && valor.matches("\\d+")) {
             return produtoRepository.findById(Long.parseLong(valor));
         }
-        return java.util.Optional.empty();
+        return Optional.empty();
     }
 
     private String normalizarObrigatorio(String valor, String mensagemErro) {

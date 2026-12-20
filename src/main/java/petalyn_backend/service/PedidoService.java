@@ -3,6 +3,7 @@ package petalyn_backend.service;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import petalyn_backend.dto.CriarPedidoRequestDTO;
@@ -43,21 +44,31 @@ public class PedidoService {
 
     @Transactional
     public PedidoResponseDTO criarPedido(CriarPedidoRequestDTO request) {
-        Cliente cliente = clienteRepository.findByEmail(request.email())
+        if (request == null) {
+            throw new IllegalArgumentException("Dados do pedido são obrigatórios.");
+        }
+
+        BigDecimal frete = request.valorFrete() != null ? request.valorFrete() : BigDecimal.ZERO;
+        if (frete.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Valor do frete não pode ser negativo.");
+        }
+
+        String emailNormalizado = request.email().trim().toLowerCase(Locale.ROOT);
+        Cliente cliente = clienteRepository.findByEmailIgnoreCase(emailNormalizado)
                 .orElseGet(Cliente::new);
-        cliente.setNomeCompleto(request.nomeCompleto());
-        cliente.setEmail(request.email());
-        cliente.setTelefone(request.telefone());
+        cliente.setNomeCompleto(request.nomeCompleto().trim());
+        cliente.setEmail(emailNormalizado);
+        cliente.setTelefone(normalizarOpcional(request.telefone()));
         cliente = clienteRepository.save(cliente);
 
         EnderecoEntrega endereco = new EnderecoEntrega();
-        endereco.setLogradouro(request.logradouro());
-        endereco.setNumero(request.numero());
-        endereco.setComplemento(request.complemento());
-        endereco.setBairro(request.bairro());
-        endereco.setCidade(request.cidade());
-        endereco.setEstado(request.estado().trim().toUpperCase());
-        endereco.setCep(request.cep());
+        endereco.setLogradouro(request.logradouro().trim());
+        endereco.setNumero(request.numero().trim());
+        endereco.setComplemento(normalizarOpcional(request.complemento()));
+        endereco.setBairro(request.bairro().trim());
+        endereco.setCidade(request.cidade().trim());
+        endereco.setEstado(request.estado().trim().toUpperCase(Locale.ROOT));
+        endereco.setCep(request.cep().trim());
         endereco.setCliente(cliente);
         endereco = enderecoEntregaRepository.save(endereco);
 
@@ -74,13 +85,13 @@ public class PedidoService {
                     .orElseThrow(() -> new RecursoNaoEncontradoException(
                             "Produto não encontrado com ID: " + itemReq.produtoId()));
 
-            if (Boolean.FALSE.equals(produto.getDisponivel())
-                    || produto.getEstoqueDisponivel() < itemReq.quantidade()) {
+            int estoqueAtual = produto.getEstoqueDisponivel() != null ? produto.getEstoqueDisponivel() : 0;
+            if (!Boolean.TRUE.equals(produto.getDisponivel()) || estoqueAtual < itemReq.quantidade()) {
                 throw new EstoqueInsuficienteException(
                         "Estoque insuficiente ou produto indisponível: " + produto.getNome());
             }
 
-            produto.setEstoqueDisponivel(produto.getEstoqueDisponivel() - itemReq.quantidade());
+            produto.setEstoqueDisponivel(estoqueAtual - itemReq.quantidade());
             if (produto.getEstoqueDisponivel() == 0) {
                 produto.setDisponivel(false);
             }
@@ -99,7 +110,6 @@ public class PedidoService {
             pedido.getItens().add(itemPedido);
         }
 
-        BigDecimal frete = request.valorFrete() != null ? request.valorFrete() : BigDecimal.ZERO;
         pedido.setValorSubtotal(subtotal);
         pedido.setValorFrete(frete);
         pedido.setValorTotal(subtotal.add(frete));
@@ -116,10 +126,26 @@ public class PedidoService {
     }
 
     @Transactional(readOnly = true)
+    public List<PedidoResponseDTO> listarTodos() {
+        return pedidoRepository.findAllByOrderByDataCriacaoDesc()
+                .stream()
+                .map(PedidoResponseDTO::fromEntity)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<PedidoResponseDTO> listarPorClienteId(Long clienteId) {
         return pedidoRepository.findByCliente_IdOrderByDataCriacaoDesc(clienteId)
                 .stream()
                 .map(PedidoResponseDTO::fromEntity)
                 .toList();
+    }
+
+    private String normalizarOpcional(String valor) {
+        if (valor == null) {
+            return null;
+        }
+        String limpo = valor.trim();
+        return limpo.isEmpty() ? null : limpo;
     }
 }

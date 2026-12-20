@@ -155,4 +155,11 @@ class CatalogoControllerTest {
         mockMvc.perform(delete("/api/categorias/1"))
                 .andExpect(status().isNoContent());
     }
+
+    @Test
+    void deveRetornar400QuandoIdNaRotaForInvalido() throws Exception {
+        mockMvc.perform(delete("/api/produtos/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
 }

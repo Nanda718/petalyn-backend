@@ -42,7 +42,10 @@ public class PedidoController {
     }
 
     @GetMapping
-    public ResponseEntity<List<PedidoResponseDTO>> listarPorCliente(@RequestParam Long clienteId) {
-        return ResponseEntity.ok(pedidoService.listarPorClienteId(clienteId));
+    public ResponseEntity<List<PedidoResponseDTO>> listarPedidos(@RequestParam(required = false) Long clienteId) {
+        if (clienteId != null) {
+            return ResponseEntity.ok(pedidoService.listarPorClienteId(clienteId));
+        }
+        return ResponseEntity.ok(pedidoService.listarTodos());
     }
 }
